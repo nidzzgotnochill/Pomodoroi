@@ -274,8 +274,8 @@ body.youtube-audio .volume-off { display: none; }
 .background-controls { position: fixed; top: 20px; right: 20px; z-index: 65; display: flex; gap: 4px; padding: 5px; border-radius: 999px; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
 .background-controls.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0); visibility: visible; }
 
-.zen-exit { position: fixed; bottom: 24px; left: 50%; z-index: 75; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; color: var(--muted); font-size: 0.7rem; font-weight: 600; cursor: pointer; opacity: 0; pointer-events: none; transform: translate(-50%, 10px); transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
-body.zen .zen-exit { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.zen-exit { position: fixed; bottom: 24px; left: 50%; z-index: 75; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; color: var(--muted); font-size: 0.7rem; font-weight: 600; cursor: pointer; opacity: 0; pointer-events: none; visibility: hidden; transform: translate(-50%, 10px); transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+body.zen .zen-exit { opacity: 1; pointer-events: auto; visibility: visible; transform: translate(-50%, 0); }
 .zen-exit:hover { color: var(--text); }
 body.zen .bottom-dock, body.zen .panel, body.zen .youtube-mini-player, body.zen .background-controls { opacity: 0 !important; pointer-events: none !important; }
 body.zen .mode-pills, body.zen .session-meta, body.zen .intention-pill { display: none; }
@@ -310,7 +310,7 @@ i[data-lucide] { display: inline-flex; align-items: center; justify-content: cen
   .background-controls { top: 12px; right: 12px; }
 }
 
-@media (max-height: 740px) {
+@media (max-height: 850px) {
   .app-shell { padding-top: 42px; padding-bottom: 88px; }
   .focus-card { gap: 9px; padding-top: 15px; padding-bottom: 13px; }
   .greeting-note { display: none; }
