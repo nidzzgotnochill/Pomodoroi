@@ -7,13 +7,13 @@
 <title>Pomodoro — Focus Sanctuary</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,500&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
   --glass: rgba(15, 15, 20, 0.45);
-  --glass-strong: rgba(15, 15, 20, 0.72);
+  --glass-strong: rgba(15, 15, 20, 0.76);
   --glass-border: rgba(255, 255, 255, 0.12);
   --text: #f7f5fb;
   --muted: rgba(247, 245, 251, 0.58);
@@ -21,6 +21,7 @@
   --accent: #d8c7ff;
   --accent-soft: rgba(216, 199, 255, 0.16);
   --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  --panel-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 body[data-theme="rain"] { --accent: #b9d7ff; --accent-soft: rgba(185, 215, 255, 0.16); }
@@ -29,14 +30,15 @@ body[data-theme="matcha"] { --accent: #d4e6b1; --accent-soft: rgba(212, 230, 177
 body[data-theme="sunset"] { --accent: #ffd0a8; --accent-soft: rgba(255, 208, 168, 0.16); }
 body[data-theme="custom"] { --accent: #ffe0b2; --accent-soft: rgba(255, 224, 178, 0.16); }
 
-html, body { height: 100%; }
+html, body { width: 100%; height: 100vh; overflow: hidden; }
 
 body {
+  position: fixed;
+  inset: 0;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   background: #0b0d12;
   color: var(--text);
-  overflow-x: hidden;
-  transition: color 0.5s ease;
+  overscroll-behavior: none;
 }
 
 button, input { font: inherit; }
@@ -48,21 +50,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .glass {
   background: var(--glass);
   border: 1px solid var(--glass-border);
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: var(--shadow);
   backdrop-filter: blur(24px) saturate(130%);
   -webkit-backdrop-filter: blur(24px) saturate(130%);
 }
 
 .backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #0b0d12; }
-
-.bg-layer {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition: opacity 1.4s ease;
-}
-
+.bg-layer { position: absolute; inset: 0; opacity: 0; overflow: hidden; transition: opacity 1.4s ease; }
 .bg-layer.active { opacity: 1; }
 .bg-layer[data-bg="rain"] { background: linear-gradient(145deg, #101a29, #24384a 55%, #101822); }
 .bg-layer[data-bg="lofi"] { background: linear-gradient(145deg, #11132b, #29203f 55%, #111524); }
@@ -70,426 +65,278 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .bg-layer[data-bg="sunset"] { background: linear-gradient(145deg, #6e4c62, #d58c7c 55%, #494267); }
 .bg-layer[data-bg="custom"] { background: #101116; }
 
-.wallpaper {
-  position: absolute;
-  inset: -4%;
-  width: 108%;
-  height: 108%;
-  object-fit: cover;
-  filter: saturate(0.82) brightness(0.72);
-  transform: scale(1.04);
-}
-
+.wallpaper { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; filter: saturate(0.82) brightness(0.72); transform: scale(1.04); }
 .bg-layer[data-bg="matcha"] .wallpaper { filter: saturate(0.78) brightness(0.78); }
 .bg-layer[data-bg="sunset"] .wallpaper { filter: saturate(0.9) brightness(0.74); }
 .bg-layer.active .wallpaper { animation: kenBurns 38s ease-in-out infinite alternate; }
-
-@keyframes kenBurns {
-  from { transform: scale(1.04) translate3d(0, 0, 0); }
-  to { transform: scale(1.14) translate3d(-1.5%, -1%, 0); }
-}
+@keyframes kenBurns { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.14) translate3d(-1.5%, -1%, 0); } }
 
 #rain-canvas, #mote-canvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; }
-
-.glass-condensation {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  opacity: 0.5;
-  background:
-    radial-gradient(ellipse at 18% 28%, rgba(255, 255, 255, 0.08), transparent 42%),
-    radial-gradient(ellipse at 82% 68%, rgba(255, 255, 255, 0.06), transparent 46%),
-    radial-gradient(circle at 30% 60%, rgba(255, 255, 255, 0.1) 0 2px, transparent 5px),
-    radial-gradient(circle at 70% 35%, rgba(255, 255, 255, 0.08) 0 3px, transparent 6px),
-    radial-gradient(circle at 45% 15%, rgba(255, 255, 255, 0.07) 0 2px, transparent 5px);
-  filter: blur(1px);
-}
-
+.glass-condensation { position: absolute; inset: 0; z-index: 3; opacity: 0.5; background: radial-gradient(ellipse at 18% 28%, rgba(255,255,255,0.08), transparent 42%), radial-gradient(ellipse at 82% 68%, rgba(255,255,255,0.06), transparent 46%), radial-gradient(circle at 30% 60%, rgba(255,255,255,0.1) 0 2px, transparent 5px), radial-gradient(circle at 70% 35%, rgba(255,255,255,0.08) 0 3px, transparent 6px); filter: blur(1px); }
 .light-leak, .sun-haze { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.light-leak { background: radial-gradient(circle at 28% 18%, rgba(255, 246, 207, 0.42), transparent 52%); animation: breathe 8s ease-in-out infinite alternate; }
-.sun-haze { background: radial-gradient(circle at 74% 18%, rgba(255, 232, 184, 0.48), transparent 58%); animation: breathe 12s ease-in-out infinite alternate; }
-
+.light-leak { background: radial-gradient(circle at 28% 18%, rgba(255,246,207,0.42), transparent 52%); animation: breathe 8s ease-in-out infinite alternate; }
+.sun-haze { background: radial-gradient(circle at 74% 18%, rgba(255,232,184,0.48), transparent 58%); animation: breathe 12s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: 0.45; transform: scale(1); } to { opacity: 0.85; transform: scale(1.08); } }
-
 #custom-wallpaper { position: absolute; inset: -24px; z-index: 1; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: brightness(0.72); }
 #custom-wallpaper:not([src]) { display: none; }
 #custom-dim { position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0.3; }
+.backdrop-shade { position: absolute; inset: 0; z-index: 4; background: linear-gradient(180deg, rgba(5,7,12,0.18), rgba(5,7,12,0.42)), radial-gradient(circle at 50% 42%, transparent 0, rgba(5,7,12,0.18) 100%); }
 
-.backdrop-shade {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  background: linear-gradient(180deg, rgba(5, 7, 12, 0.18), rgba(5, 7, 12, 0.42)), radial-gradient(circle at 50% 42%, transparent 0, rgba(5, 7, 12, 0.18) 100%);
-}
+.youtube-background { position: fixed; inset: 0; z-index: 1; overflow: hidden; opacity: 0; pointer-events: none; transform: translateY(10px); transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); background: #000; }
+.youtube-background.is-visible { opacity: 1; transform: translateY(0); }
+.youtube-background iframe { width: 100%; height: 100%; border: 0; pointer-events: none; }
+.video-shade { position: absolute; inset: 0; background: rgba(5, 7, 12, 0.35); }
+.cinematic-overlay { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+.film-grain { position: absolute; inset: 0; opacity: 0.035; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.8'/%3E%3C/svg%3E"); background-size: 180px 180px; mix-blend-mode: soft-light; }
+.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.42) 100%); }
 
-.app-shell {
-  position: relative;
-  z-index: 10;
-  min-height: 100vh;
-  min-height: 100svh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 100px 20px 120px;
-}
-
-.floating-bar {
-  position: fixed;
-  top: 24px;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 5px;
-  border-radius: 999px;
-  animation: fadeDown 0.6s ease both;
-}
-
-.theme-bar { left: 24px; }
-.utility-bar { right: 24px; animation-delay: 0.08s; }
-
-@keyframes fadeDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
-
-.icon-button {
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.icon-button:hover { color: var(--text); background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
-.icon-button:active { transform: scale(0.94); }
-.icon-button.active { color: var(--accent); background: var(--accent-soft); border-color: rgba(255, 255, 255, 0.14); }
-.icon-button.small { width: 30px; height: 30px; }
-
-i[data-lucide], .icon-button svg, .text-button svg, .play-button svg, .task-check svg, .corner-button svg, .zen-exit svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  stroke-width: 1.5;
-}
-
-i[data-lucide] { display: inline-flex; align-items: center; justify-content: center; }
-
-.focus-card {
-  position: relative;
-  width: min(100%, 520px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 24px 30px 20px;
-  overflow: hidden;
-  border-radius: 32px;
-  animation: cardIn 0.7s ease both;
-}
-
-.focus-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 12%;
-  right: 12%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
-}
-
+.app-shell { position: relative; z-index: 10; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 64px 20px 112px; }
+.focus-card { position: relative; width: min(100%, 500px); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 28px 18px; overflow: hidden; border-radius: 30px; animation: cardIn 0.7s ease both; }
+.focus-card::before { content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent); }
 @keyframes cardIn { from { opacity: 0; transform: translateY(16px) scale(0.985); } to { opacity: 1; transform: none; } }
 
-.quote {
-  width: 100%;
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  color: rgba(247, 245, 251, 0.76);
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.18rem;
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1.25;
-  text-align: center;
-  cursor: pointer;
-  transition: color 0.25s ease;
-}
+.greeting-header { width: 100%; display: flex; align-items: center; gap: 11px; padding: 0 3px; }
+.breath-orb { width: 27px; height: 27px; flex-shrink: 0; border: 1px solid var(--accent); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.5), var(--accent-soft) 45%, transparent 72%); box-shadow: 0 0 20px var(--accent-soft); animation: orbBreath 5s ease-in-out infinite; }
+@keyframes orbBreath { 0%, 100% { transform: scale(0.86); opacity: 0.65; } 50% { transform: scale(1.12); opacity: 1; } }
+.greeting-copy { min-width: 0; flex: 1; }
+.greeting { overflow: hidden; font-family: 'Instrument Serif', Georgia, serif; font-size: 1.35rem; font-style: italic; line-height: 1.05; text-overflow: ellipsis; white-space: nowrap; }
+.greeting-note { margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 0.65rem; text-overflow: ellipsis; white-space: nowrap; }
+.status-pill { flex-shrink: 0; padding: 5px 9px; border: 1px solid rgba(255,255,255,0.1); border-radius: 999px; color: var(--muted); font-size: 0.56rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.status-pill.live { color: var(--accent); border-color: var(--accent); }
 
-.quote:hover { color: var(--text); }
-.quote.fading { animation: quoteFade 0.55s ease; }
-@keyframes quoteFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.mode-pills { display: flex; align-items: center; gap: 3px; padding: 4px; border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; background: rgba(255,255,255,0.045); }
+.mode-pill { border: 0; border-radius: 999px; background: transparent; color: var(--muted); padding: 7px 14px; font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: all 0.25s ease; }
+.mode-pill:hover { color: var(--text); transform: translateY(-1px); }
+.mode-pill.active { color: var(--text); background: rgba(255,255,255,0.13); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 4px 14px rgba(0,0,0,0.12); }
 
-.mode-pills {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.045);
-}
-
-.mode-pill {
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  padding: 8px 15px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-.mode-pill:hover { color: var(--text); }
-.mode-pill.active { color: var(--text); background: rgba(255, 255, 255, 0.13); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.12); }
-
-.timer-wrap { position: relative; width: min(72vw, 300px); aspect-ratio: 1; flex-shrink: 0; }
+.timer-wrap { position: relative; width: min(68vw, 278px); aspect-ratio: 1; flex-shrink: 0; }
 .timer-aura { position: absolute; inset: 16%; border-radius: 50%; background: var(--accent); opacity: 0.08; filter: blur(42px); transition: background 0.6s ease; }
 .progress-ring { position: relative; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .progress-ring circle { fill: none; stroke-width: 2; }
-.ring-track { stroke: rgba(255, 255, 255, 0.1); }
+.ring-track { stroke: rgba(255,255,255,0.1); }
 .ring-value { stroke: var(--accent); stroke-linecap: round; filter: drop-shadow(0 0 5px var(--accent)); transition: stroke-dashoffset 0.3s linear, stroke 0.6s ease; }
-
 .timer-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; }
-.timer-digits { font-size: clamp(4.2rem, 12vw, 6rem); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -0.075em; line-height: 1; text-shadow: 0 8px 30px rgba(0, 0, 0, 0.38); }
-.timer-mode-label { color: var(--muted); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; }
+.timer-digits { font-size: clamp(4rem, 11vw, 6rem); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -0.075em; line-height: 1; text-shadow: 0 8px 30px rgba(0,0,0,0.38); }
+body[data-clock="serif"] .timer-digits { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.045em; }
+body[data-clock="sans"] .timer-digits { font-family: 'Plus Jakarta Sans', sans-serif; }
+.timer-mode-label { color: var(--muted); font-size: 0.61rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; }
+.flip-clock { display: none; align-items: center; justify-content: center; gap: 5px; perspective: 500px; }
+body[data-clock="flip"] .timer-digits { display: none; }
+body[data-clock="flip"] .flip-clock { display: flex; }
+.flip-card { width: clamp(31px, 7vw, 43px); height: clamp(53px, 11vw, 68px); display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.18); border-top-color: rgba(255,255,255,0.35); border-radius: 8px; background: linear-gradient(180deg, rgba(255,255,255,0.13), rgba(255,255,255,0.035) 49%, rgba(0,0,0,0.18) 50%, rgba(255,255,255,0.06)); box-shadow: 0 8px 18px rgba(0,0,0,0.22), inset 0 1px rgba(255,255,255,0.12); color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(1.7rem, 5vw, 2.5rem); font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; text-shadow: 0 3px 8px rgba(0,0,0,0.35); transform-origin: center; }
+.flip-card::after { content: ''; position: absolute; }
+.flip-card.changing { animation: flipCard 0.28s ease; }
+@keyframes flipCard { 0% { transform: rotateX(0); } 50% { transform: rotateX(80deg); opacity: 0.55; } 100% { transform: rotateX(0); } }
+.flip-colon { color: var(--accent); font-size: 1.8rem; font-weight: 300; animation: colonPulse 1s steps(2, end) infinite; }
+@keyframes colonPulse { 50% { opacity: 0.35; } }
 
-.focus-task {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.055);
-  box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.025);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
-}
-
-.focus-task:focus-within { border-color: var(--accent); box-shadow: 0 0 26px var(--accent-soft), inset 0 0 24px rgba(255, 255, 255, 0.035); }
-.focus-task.done { background: var(--accent-soft); }
-
-.task-check {
-  width: 25px;
-  height: 25px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  border-radius: 50%;
-  background: transparent;
-  color: transparent;
-  cursor: pointer;
-  transition: all 0.25s ease;
-}
-
-.task-check:hover { border-color: var(--accent); color: var(--accent); }
+.intention-pill { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid rgba(255,255,255,0.1); border-radius: 999px; background: rgba(255,255,255,0.055); box-shadow: inset 0 0 24px rgba(255,255,255,0.025); transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease; }
+.intention-pill:focus-within { border-color: var(--accent); box-shadow: 0 0 26px var(--accent-soft), inset 0 0 24px rgba(255,255,255,0.035); }
+.intention-pill.done { background: var(--accent-soft); }
+.task-check { width: 25px; height: 25px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.26); border-radius: 50%; background: transparent; color: transparent; cursor: pointer; transition: all 0.25s ease; }
+.task-check:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
 .task-check svg, .task-check i { width: 13px; height: 13px; }
-.focus-task.done .task-check { color: #151620; background: var(--accent); border-color: var(--accent); box-shadow: 0 0 16px var(--accent-soft); }
-
-#focus-input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 0.82rem; font-weight: 500; }
+.intention-pill.done .task-check { color: #151620; background: var(--accent); border-color: var(--accent); box-shadow: 0 0 16px var(--accent-soft); }
+#focus-input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 0.8rem; font-weight: 500; }
 #focus-input::placeholder { color: var(--faint); }
-.focus-task.done #focus-input { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--accent); }
+.intention-pill.done #focus-input { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--accent); }
 .task-sparkle { display: inline-flex; color: var(--accent); opacity: 0; transform: scale(0.7) rotate(-12deg); transition: all 0.3s ease; }
 .task-sparkle svg, .task-sparkle i { width: 15px; height: 15px; }
-.focus-task.done .task-sparkle { opacity: 1; transform: none; }
+.intention-pill.done .task-sparkle { opacity: 1; transform: none; }
 
 .transport-controls { display: flex; align-items: center; justify-content: center; gap: 14px; }
-.control-button { width: 42px; height: 42px; border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.045); }
-
-.play-button {
-  min-width: 126px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 12px 24px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  background: var(--accent);
-  color: #151620;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 8px 26px var(--accent-soft);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.3s ease;
-}
-
+.icon-button { width: 38px; height: 38px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.2s ease; }
+.icon-button:hover { color: var(--text); background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.1); transform: translateY(-2px); }
+.icon-button:active { transform: scale(0.94); }
+.icon-button.active { color: var(--accent); background: var(--accent-soft); border-color: rgba(255,255,255,0.14); }
+.icon-button.small { width: 30px; height: 30px; }
+.control-button { width: 42px; height: 42px; border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.045); }
+.play-button { min-width: 122px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 11px 23px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: #151620; font-size: 0.8rem; font-weight: 700; cursor: pointer; box-shadow: 0 8px 26px var(--accent-soft); transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.3s ease; }
 .play-button:hover { transform: translateY(-2px); box-shadow: 0 12px 30px var(--accent-soft); }
 .play-button:active { transform: scale(0.97); }
 .play-button svg, .play-button i { width: 16px; height: 16px; stroke-width: 1.8; }
 .pause-symbol { display: none; }
 body.timer-running .play-symbol { display: none; }
 body.timer-running .pause-symbol { display: inline-flex; }
-
-.session-meta { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--muted); font-size: 0.68rem; font-weight: 500; }
+.session-meta { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--muted); font-size: 0.66rem; font-weight: 500; }
 .cycle-dots { display: flex; gap: 6px; }
 .cycle-dots .dot { width: 7px; height: 7px; border: 1px solid var(--accent); border-radius: 50%; transition: all 0.35s ease; }
 .cycle-dots .dot.filled { background: var(--accent); box-shadow: 0 0 9px var(--accent); }
-.meta-divider { width: 1px; height: 12px; background: rgba(255, 255, 255, 0.16); }
-.daily-label strong { color: var(--accent); font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; }
+.meta-divider { width: 1px; height: 12px; background: rgba(255,255,255,0.16); }
+.daily-label strong { color: var(--accent); font-weight: 700; }
 
-.floating-popover {
-  position: fixed;
-  top: 86px;
-  right: 24px;
-  z-index: 60;
-  width: min(360px, calc(100vw - 32px));
-  max-height: calc(100svh - 110px);
-  overflow-y: auto;
-  padding: 20px;
-  border-radius: 24px;
-  background: var(--glass-strong);
-  animation: popoverIn 0.25s ease both;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-}
+.bottom-dock { position: fixed; left: 50%; bottom: 22px; z-index: 70; display: flex; align-items: center; gap: 4px; padding: 7px; border-radius: 23px; transform: translateX(-50%); animation: dockIn 0.65s 0.1s ease both; }
+@keyframes dockIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.dock-button { width: 66px; height: 53px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid transparent; border-radius: 16px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.22s ease; }
+.dock-button:hover { color: var(--text); background: rgba(255,255,255,0.08); transform: translateY(-2px); }
+.dock-button.active { color: var(--accent); background: var(--accent-soft); border-color: rgba(255,255,255,0.12); }
+.dock-button svg, .dock-button i { width: 19px; height: 19px; stroke-width: 1.5; }
+.dock-button span { font-size: 0.55rem; font-weight: 600; letter-spacing: 0.02em; }
 
-@keyframes popoverIn { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
+.panel { position: fixed; left: 16px; right: 16px; bottom: 100px; z-index: 60; width: min(400px, calc(100vw - 32px)); max-height: calc(100vh - 124px); margin: 0 auto; overflow-y: auto; padding: 20px; border-radius: 24px; background: var(--glass-strong); opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent; }
+.panel.is-open { opacity: 1; pointer-events: auto; transform: translateY(0); visibility: visible; }
+.media-panel { width: min(440px, calc(100vw - 32px)); }
+.timer-panel { width: min(370px, calc(100vw - 32px)); }
+.panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+.eyebrow, .section-label { margin-bottom: 5px; color: var(--accent); font-size: 0.58rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
+.panel-header h2 { font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; }
+.panel-section + .panel-section { margin-top: 18px; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+.section-heading .section-label { margin: 0; }
 
-.popover-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.eyebrow { margin-bottom: 4px; color: var(--accent); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; }
-.popover-header h2 { font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; }
+.theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.theme-choice { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px 10px; border: 1px solid rgba(255,255,255,0.09); border-radius: 13px; background: rgba(255,255,255,0.035); color: var(--muted); font-size: 0.68rem; font-weight: 600; text-align: left; cursor: pointer; transition: all 0.2s ease; }
+.theme-choice:hover { color: var(--text); background: rgba(255,255,255,0.08); transform: translateY(-2px); }
+.theme-choice.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.theme-choice:last-child:nth-child(odd) { grid-column: span 2; }
+.theme-choice svg, .theme-choice i { width: 15px; height: 15px; flex-shrink: 0; }
+.theme-choice span:last-child { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
 
-.mixer-list { display: flex; flex-direction: column; gap: 15px; }
-.mixer-row { display: grid; grid-template-columns: 94px minmax(0, 1fr) 40px; align-items: center; gap: 10px; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
-.mixer-row output { color: var(--faint); font-size: 0.65rem; font-variant-numeric: tabular-nums; text-align: right; }
-input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+.segmented { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid rgba(255,255,255,0.09); border-radius: 999px; background: rgba(255,255,255,0.04); }
+.segmented button { border: 0; border-radius: 999px; background: transparent; color: var(--muted); padding: 7px 11px; font-size: 0.65rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+.segmented button:hover { color: var(--text); }
+.segmented button.active { color: var(--text); background: rgba(255,255,255,0.13); }
+.typography-switch { display: flex; width: 100%; }
+.typography-switch button { flex: 1; }
+.wallpaper-controls { margin-top: 17px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.09); }
+.wallpaper-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; color: var(--muted); font-size: 0.68rem; }
 
-.popover-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-.text-button, .primary-small, .secondary-small {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 7px 13px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.045);
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.text-button:hover, .secondary-small:hover { color: var(--text); background: rgba(255, 255, 255, 0.1); }
+.media-tabs { display: flex; gap: 4px; margin-bottom: 17px; padding: 4px; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; background: rgba(255,255,255,0.035); }
+.media-tab-button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 6px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 0.65rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+.media-tab-button:hover { color: var(--text); }
+.media-tab-button.active { color: var(--text); background: rgba(255,255,255,0.12); }
+.media-tab-button svg, .media-tab-button i { width: 14px; height: 14px; }
+.preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 15px; }
+.preset-button { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 10px; border: 1px solid rgba(255,255,255,0.09); border-radius: 13px; background: rgba(255,255,255,0.035); color: var(--muted); text-align: left; cursor: pointer; transition: all 0.2s ease; }
+.preset-button:hover { color: var(--text); background: rgba(255,255,255,0.08); transform: translateY(-2px); }
+.preset-button > svg, .preset-button > i { width: 14px; height: 14px; color: var(--accent); }
+.preset-button strong { display: block; overflow: hidden; color: var(--text); font-size: 0.65rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.preset-button small { display: block; margin-top: 3px; overflow: hidden; font-size: 0.55rem; text-overflow: ellipsis; white-space: nowrap; }
+.url-field { display: block; margin-bottom: 13px; }
+.url-field > span { display: block; margin-bottom: 7px; color: var(--muted); font-size: 0.65rem; font-weight: 600; }
+.input-action { display: flex; gap: 7px; }
+.input-action input, .spotify-input { min-width: 0; flex: 1; padding: 10px 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; outline: 0; background: rgba(255,255,255,0.055); color: var(--text); font-size: 0.7rem; }
+.input-action input:focus, .spotify-input:focus { border-color: var(--accent); }
+.input-action .primary-small { flex-shrink: 0; }
+.field-error { margin: -5px 0 12px; color: #ffb4b4; font-size: 0.64rem; line-height: 1.4; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; color: var(--muted); font-size: 0.67rem; font-weight: 600; }
+.setting-row .segmented button { padding: 6px 10px; font-size: 0.6rem; }
+.text-button, .primary-small, .secondary-small { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 7px 13px; border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; background: rgba(255,255,255,0.045); color: var(--muted); font-size: 0.68rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+.text-button:hover, .secondary-small:hover { color: var(--text); background: rgba(255,255,255,0.1); transform: translateY(-1px); }
 .text-button.active { color: var(--accent); border-color: var(--accent); }
 .primary-small { border-color: var(--accent); background: var(--accent); color: #151620; }
 .primary-small:hover { transform: translateY(-1px); box-shadow: 0 6px 18px var(--accent-soft); }
 .text-button svg, .primary-small svg, .secondary-small svg { width: 14px; height: 14px; }
+.popover-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 17px; }
 
-.custom-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.custom-field { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 0.66rem; font-weight: 600; }
-.custom-field span { color: var(--faint); font-weight: 400; }
-.custom-field input { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; outline: 0; background: rgba(255, 255, 255, 0.055); color: var(--text); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.custom-field input:focus { border-color: var(--accent); }
-.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
-.toggle-row input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
-
-.wallpaper-popover { left: 24px; right: auto; }
-.wallpaper-popover .mixer-row { grid-template-columns: 60px minmax(0, 1fr) 42px; }
-.wallpaper-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
-.wallpaper-actions span { color: var(--muted); font-size: 0.72rem; }
-
-.corner-dock { position: fixed; bottom: 24px; z-index: 40; display: flex; flex-direction: column; gap: 10px; }
-.radio-dock { left: 24px; align-items: flex-start; }
-.spotify-dock { right: 24px; align-items: flex-end; }
-
-.radio-widget { width: 228px; padding: 10px 12px; border-radius: 20px; transition: width 0.3s ease, background 0.3s ease; }
-.radio-widget.active { width: 252px; background: var(--glass-strong); }
-.radio-toggle { width: 100%; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
-.vinyl { position: relative; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%; background: repeating-radial-gradient(circle, #15161c 0 2px, #292b33 3px 4px); box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35); }
+.mixer-list { display: flex; flex-direction: column; gap: 13px; }
+.mixer-row { display: grid; grid-template-columns: 94px minmax(0, 1fr) 40px; align-items: center; gap: 10px; color: var(--muted); font-size: 0.7rem; font-weight: 500; }
+.mixer-row output { color: var(--faint); font-size: 0.62rem; font-variant-numeric: tabular-nums; text-align: right; }
+input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent); cursor: pointer; }
+.ambient-radio { display: flex; align-items: center; gap: 10px; margin-bottom: 17px; padding: 10px; border: 1px solid rgba(255,255,255,0.09); border-radius: 15px; background: rgba(255,255,255,0.035); }
+.vinyl { position: relative; width: 35px; height: 35px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.16); border-radius: 50%; background: repeating-radial-gradient(circle, #15161c 0 2px, #292b33 3px 4px); box-shadow: 0 5px 14px rgba(0,0,0,0.35); }
 .vinyl::after { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent-soft); }
 .vinyl.spinning { animation: spin 3.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .radio-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
-.radio-copy strong { overflow: hidden; font-size: 0.72rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.radio-copy small { overflow: hidden; color: var(--muted); font-size: 0.61rem; text-overflow: ellipsis; white-space: nowrap; }
-.radio-state-icon { display: inline-flex; color: var(--accent); }
-.radio-state-icon svg, .radio-state-icon i { width: 14px; height: 14px; }
+.radio-copy strong { font-size: 0.7rem; font-weight: 600; }
+.radio-copy small { color: var(--muted); font-size: 0.58rem; }
+.radio-volume { display: flex; align-items: center; gap: 7px; margin-top: 9px; }
+.radio-volume input { flex: 1; }
+.radio-volume output { width: 32px; color: var(--faint); font-size: 0.58rem; text-align: right; }
 .radio-pause-symbol { display: none; }
 body.radio-active .radio-play-symbol { display: none; }
 body.radio-active .radio-pause-symbol { display: inline-flex; }
-.radio-volume { display: none; align-items: center; gap: 8px; margin-top: 10px; }
-.radio-widget.active .radio-volume { display: flex; }
-.radio-volume input { flex: 1; }
-.radio-volume output { width: 34px; color: var(--faint); font-size: 0.6rem; text-align: right; }
+.volume-on { display: none; }
+body.youtube-audio .volume-on { display: inline-flex; }
+body.youtube-audio .volume-off { display: none; }
 
-.corner-button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 15px; border-radius: 999px; color: var(--muted); font-size: 0.72rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
-.corner-button:hover { color: var(--text); transform: translateY(-2px); }
-.corner-button svg, .corner-button i { width: 16px; height: 16px; }
-
-.spotify-popover, .spotify-embed { width: min(310px, calc(100vw - 32px)); padding: 16px; border-radius: 20px; background: var(--glass-strong); animation: popoverIn 0.25s ease both; }
-.spotify-popover .popover-header { margin-bottom: 12px; }
-.spotify-popover label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 0.68rem; font-weight: 600; }
-#spotify-url { width: 100%; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; outline: 0; background: rgba(255, 255, 255, 0.055); color: var(--text); font-size: 0.72rem; }
-#spotify-url:focus { border-color: var(--accent); }
-.field-error { margin-top: 8px; color: #ffb4b4; font-size: 0.66rem; line-height: 1.4; }
-.spotify-embed { padding: 12px; }
-.embed-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; color: var(--muted); font-size: 0.67rem; font-weight: 600; }
-.embed-header .icon-button { width: 25px; height: 25px; }
+.custom-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.custom-field { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 0.64rem; font-weight: 600; }
+.custom-field span { color: var(--faint); font-weight: 400; }
+.custom-field input { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; outline: 0; background: rgba(255,255,255,0.055); color: var(--text); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.custom-field input:focus { border-color: var(--accent); }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 0.72rem; cursor: pointer; }
+.toggle-row input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.spotify-input { width: 100%; margin-bottom: 10px; }
+.spotify-embed { margin-top: 13px; }
 .spotify-embed iframe { display: block; width: 100%; height: 152px; border: 0; border-radius: 12px; background: #181818; }
 
-.zen-exit { position: fixed; bottom: 24px; left: 50%; z-index: 70; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; color: var(--muted); font-size: 0.7rem; font-weight: 600; cursor: pointer; transform: translateX(-50%); }
-.zen-exit:hover { color: var(--text); }
+.youtube-mini-player { position: fixed; left: 24px; top: 92px; z-index: 55; width: 300px; overflow: hidden; border-radius: 19px; background: var(--glass-strong); opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.youtube-mini-player.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0); visibility: visible; }
+.mini-player-header { display: flex; align-items: center; gap: 5px; padding: 8px 9px; cursor: grab; user-select: none; }
+.mini-player-header:active { cursor: grabbing; }
+.drag-handle { display: inline-flex; color: var(--faint); }
+.drag-handle svg, .drag-handle i { width: 15px; height: 15px; }
+.mini-player-header strong { min-width: 0; flex: 1; overflow: hidden; font-size: 0.65rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.mini-player-header .icon-button { width: 27px; height: 27px; }
+.youtube-mini-player iframe { display: block; width: 100%; height: 168px; border: 0; background: #000; }
+.background-controls { position: fixed; top: 20px; right: 20px; z-index: 65; display: flex; gap: 4px; padding: 5px; border-radius: 999px; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.background-controls.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0); visibility: visible; }
 
-body.zen .floating-bar, body.zen .corner-dock, body.zen .quote, body.zen .mode-pills, body.zen .focus-task, body.zen .session-meta, body.zen .floating-popover { display: none !important; }
-body.zen .app-shell { padding: 40px 20px; }
+.zen-exit { position: fixed; bottom: 24px; left: 50%; z-index: 75; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; color: var(--muted); font-size: 0.7rem; font-weight: 600; cursor: pointer; opacity: 0; pointer-events: none; transform: translate(-50%, 10px); transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+body.zen .zen-exit { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.zen-exit:hover { color: var(--text); }
+body.zen .bottom-dock, body.zen .panel, body.zen .youtube-mini-player, body.zen .background-controls { opacity: 0 !important; pointer-events: none !important; }
+body.zen .mode-pills, body.zen .session-meta, body.zen .intention-pill { display: none; }
 body.zen .focus-card { border-color: transparent; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 body.zen .focus-card::before { display: none; }
+body.zen .app-shell { padding-top: 40px; padding-bottom: 90px; }
 
 .sparkle-layer { position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: none; }
 .sparkle-particle { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: sparkleBurst 0.75s ease-out forwards; }
 @keyframes sparkleBurst { from { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0); } }
 
+i[data-lucide], .icon-button svg, .text-button svg, .play-button svg, .task-check svg, .dock-button svg { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.5; }
+i[data-lucide] { display: inline-flex; align-items: center; justify-content: center; }
+
 @media (max-width: 640px) {
-  .floating-bar { top: 12px; padding: 4px; }
-  .theme-bar { left: 12px; max-width: calc(100vw - 142px); overflow-x: auto; scrollbar-width: none; }
-  .theme-bar::-webkit-scrollbar { display: none; }
-  .utility-bar { right: 12px; }
-  .icon-button { width: 32px; height: 32px; }
-  .icon-button.small { width: 28px; height: 28px; }
-  .app-shell { padding: 82px 12px 112px; }
-  .focus-card { gap: 14px; padding: 20px 18px 17px; border-radius: 26px; }
-  .quote { min-height: 38px; font-size: 1.02rem; }
-  .mode-pill { padding: 7px 11px; font-size: 0.67rem; }
-  .timer-wrap { width: min(76vw, 270px); }
-  .timer-digits { font-size: clamp(3.8rem, 19vw, 5.2rem); }
-  .floating-popover { top: 72px; right: 16px; left: 16px; width: auto; max-height: calc(100svh - 88px); }
-  .wallpaper-popover { left: 16px; right: 16px; }
-  .corner-dock { bottom: 12px; }
-  .radio-dock { left: 12px; }
-  .spotify-dock { right: 12px; }
-  .radio-widget, .radio-widget.active { width: 180px; padding: 8px 10px; }
-  .vinyl { width: 30px; height: 30px; }
-  .vinyl::after { inset: 9px; }
-  .radio-copy strong { font-size: 0.66rem; }
-  .radio-copy small { font-size: 0.56rem; }
-  .corner-button { width: 42px; height: 42px; min-height: 42px; padding: 0; }
-  .corner-button span { display: none; }
-  .spotify-popover, .spotify-embed { width: min(290px, calc(100vw - 24px)); }
-  .zen-exit { bottom: 12px; }
+  .app-shell { padding: 54px 12px 96px; }
+  .focus-card { gap: 11px; padding: 18px 17px 15px; border-radius: 25px; }
+  .greeting { font-size: 1.18rem; }
+  .greeting-note { font-size: 0.59rem; }
+  .mode-pill { padding: 7px 10px; font-size: 0.65rem; }
+  .timer-wrap { width: min(72vw, 245px); }
+  .timer-digits { font-size: clamp(3.7rem, 18vw, 5rem); }
+  .bottom-dock { bottom: 12px; width: calc(100% - 24px); padding: 5px; border-radius: 20px; }
+  .dock-button { flex: 1; width: auto; min-width: 0; height: 48px; border-radius: 14px; }
+  .dock-button span { font-size: 0.5rem; }
+  .panel { bottom: 82px; max-height: calc(100vh - 96px); padding: 16px; }
+  .preset-grid { gap: 5px; }
+  .preset-button { padding: 8px; }
+  .preset-button strong { font-size: 0.59rem; }
+  .preset-button small { font-size: 0.51rem; }
+  .youtube-mini-player { left: 12px; top: 72px; width: min(280px, calc(100vw - 24px)); }
+  .background-controls { top: 12px; right: 12px; }
+}
+
+@media (max-height: 740px) {
+  .app-shell { padding-top: 42px; padding-bottom: 88px; }
+  .focus-card { gap: 9px; padding-top: 15px; padding-bottom: 13px; }
+  .greeting-note { display: none; }
+  .timer-wrap { width: 210px; }
+  .timer-digits { font-size: clamp(3.4rem, 10vw, 4.8rem); }
+  .flip-card { height: 54px; }
+}
+
+@media (max-height: 600px) {
+  .app-shell { padding-top: 28px; padding-bottom: 76px; }
+  .focus-card { gap: 7px; padding-top: 12px; padding-bottom: 11px; }
+  .greeting-header { display: none; }
+  .session-meta { display: none; }
+  .timer-wrap { width: 178px; }
+  .timer-digits { font-size: 3.2rem; }
+  .flip-card { width: 29px; height: 45px; font-size: 1.5rem; }
 }
 
 @media (max-width: 370px) {
-  .theme-bar { max-width: calc(100vw - 132px); }
-  .utility-bar .icon-button { width: 29px; height: 29px; }
-  .focus-card { padding-right: 13px; padding-left: 13px; }
-  .mode-pill { padding-right: 9px; padding-left: 9px; }
-  .radio-widget, .radio-widget.active { width: 158px; }
-  .radio-state-icon { display: none; }
+  .dock-button span { display: none; }
+  .dock-button { height: 43px; }
+  .theme-grid { grid-template-columns: 1fr; }
+  .theme-choice:last-child:nth-child(odd) { grid-column: auto; }
+  .preset-grid { grid-template-columns: 1fr; }
+  .preset-button { flex-direction: row; align-items: center; }
+  .preset-button > span { flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -497,7 +344,7 @@ body.zen .focus-card::before { display: none; }
 }
 </style>
 </head>
-<body data-theme="rain">
+<body data-theme="rain" data-clock="sans">
 
 <div class="backdrop" aria-hidden="true">
   <section class="bg-layer active" data-bg="rain">
@@ -524,23 +371,19 @@ body.zen .focus-card::before { display: none; }
   <div class="backdrop-shade"></div>
 </div>
 
+<div class="youtube-background" id="youtube-background" aria-hidden="true">
+  <iframe id="youtube-background-frame" title="YouTube background video" tabindex="-1" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <div class="video-shade"></div>
+</div>
+<div class="cinematic-overlay" aria-hidden="true"><div class="film-grain"></div><div class="vignette"></div></div>
+
 <div class="app-shell">
-  <nav class="floating-bar theme-bar glass" id="theme-bar" aria-label="Wallpaper themes">
-    <button class="icon-button theme-button active" data-theme="rain" aria-label="Rainy Café wallpaper" title="Rainy Café"><i data-lucide="cloud-rain"></i></button>
-    <button class="icon-button theme-button" data-theme="lofi" aria-label="Lo-fi night wallpaper" title="Lo-fi night"><i data-lucide="moon"></i></button>
-    <button class="icon-button theme-button" data-theme="matcha" aria-label="Botanical matcha wallpaper" title="Botanical matcha"><i data-lucide="leaf"></i></button>
-    <button class="icon-button theme-button" data-theme="sunset" aria-label="Golden hour wallpaper" title="Golden hour"><i data-lucide="sunset"></i></button>
-    <button class="icon-button theme-button" data-theme="custom" aria-label="Upload custom wallpaper" title="Custom wallpaper"><i data-lucide="image"></i></button>
-  </nav>
-
-  <nav class="floating-bar utility-bar glass" id="utility-bar" aria-label="Focus utilities">
-    <button class="icon-button" id="mixer-toggle" aria-label="Open ambient sound mixer" title="Sound mixer" aria-expanded="false"><i data-lucide="sliders-horizontal"></i></button>
-    <button class="icon-button" id="custom-open" aria-label="Open custom timer" title="Custom timer" aria-expanded="false"><i data-lucide="timer"></i></button>
-    <button class="icon-button" id="zen-btn" aria-label="Enter zen mode" title="Zen mode (F)"><i data-lucide="maximize-2"></i></button>
-  </nav>
-
   <main class="focus-card glass" id="focus-card">
-    <button class="quote" id="quote-bar" title="Show next quote"><span id="quote-text"></span></button>
+    <header class="greeting-header">
+      <span class="breath-orb" aria-hidden="true"></span>
+      <div class="greeting-copy"><p class="greeting" id="greeting">Late night deep work</p><p class="greeting-note" id="greeting-note">A quiet place to begin.</p></div>
+      <span class="status-pill" id="timer-status">Ready</span>
+    </header>
 
     <div class="mode-pills" id="mode-tabs" role="tablist" aria-label="Timer mode">
       <button class="mode-pill active" data-mode="focus" role="tab" aria-selected="true">Focus</button>
@@ -550,129 +393,102 @@ body.zen .focus-card::before { display: none; }
 
     <div class="timer-wrap">
       <div class="timer-aura"></div>
-      <svg class="progress-ring" viewBox="0 0 320 320" aria-hidden="true">
-        <circle class="ring-track" cx="160" cy="160" r="148"></circle>
-        <circle class="ring-value" id="ring-fg" cx="160" cy="160" r="148"></circle>
-      </svg>
+      <svg class="progress-ring" viewBox="0 0 320 320" aria-hidden="true"><circle class="ring-track" cx="160" cy="160" r="148"></circle><circle class="ring-value" id="ring-fg" cx="160" cy="160" r="148"></circle></svg>
       <div class="timer-face">
         <div class="timer-digits" id="timer-digits">25:00</div>
+        <div class="flip-clock" id="flip-clock" aria-hidden="true"><span class="flip-card">2</span><span class="flip-card">5</span><span class="flip-colon">:</span><span class="flip-card">0</span><span class="flip-card">0</span></div>
         <div class="timer-mode-label" id="timer-label">Focus</div>
       </div>
     </div>
 
-    <form class="focus-task" id="focus-task-form">
-      <button class="task-check" id="task-check" type="button" aria-label="Mark current focus as complete" aria-pressed="false"><i data-lucide="check"></i></button>
-      <input id="focus-input" type="text" maxlength="120" placeholder="Current focus…" autocomplete="off" aria-label="Current focus task">
+    <form class="intention-pill" id="focus-task-form">
+      <button class="task-check" id="task-check" type="button" aria-label="Mark intention as complete" aria-pressed="false"><i data-lucide="check"></i></button>
+      <input id="focus-input" type="text" maxlength="120" placeholder="Set a single intention…" autocomplete="off" aria-label="Current intention">
       <span class="task-sparkle" aria-hidden="true"><i data-lucide="sparkles"></i></span>
     </form>
 
     <div class="transport-controls">
       <button class="icon-button control-button" id="btn-reset" aria-label="Reset timer" title="Reset (R)"><i data-lucide="rotate-ccw"></i></button>
-      <button class="play-button" id="btn-start" aria-label="Start timer">
-        <span class="play-symbol"><i data-lucide="play"></i></span>
-        <span class="pause-symbol"><i data-lucide="pause"></i></span>
-        <span id="start-label">Start</span>
-      </button>
+      <button class="play-button" id="btn-start" aria-label="Start timer"><span class="play-symbol"><i data-lucide="play"></i></span><span class="pause-symbol"><i data-lucide="pause"></i></span><span id="start-label">Start</span></button>
       <button class="icon-button control-button" id="btn-skip" aria-label="Skip to next mode" title="Skip"><i data-lucide="skip-forward"></i></button>
     </div>
 
-    <div class="session-meta" id="session-meta">
-      <div class="cycle-dots" id="cycle-dots" aria-label="Pomodoro cycle">
-        <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
-      </div>
-      <span class="meta-divider"></span>
-      <span class="daily-label"><strong id="daily-minutes">0</strong> min today</span>
-    </div>
+    <div class="session-meta" id="session-meta"><div class="cycle-dots" id="cycle-dots" aria-label="Pomodoro cycle"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><span class="meta-divider"></span><span class="daily-label"><strong id="daily-minutes">0</strong> min today</span></div>
   </main>
 </div>
 
-<aside class="floating-popover mixer-popover glass" id="mixer" hidden aria-label="Ambient sound mixer">
-  <div class="popover-header">
-    <div><p class="eyebrow">Soundscape</p><h2>Ambient mixer</h2></div>
-    <button class="icon-button small" id="mixer-close" aria-label="Close sound mixer"><i data-lucide="x"></i></button>
-  </div>
-  <div class="mixer-list">
-    <label class="mixer-row" for="vol-rain"><span>Soft rain</span><input type="range" id="vol-rain" data-sound="rain" min="0" max="100"><output id="out-rain"></output></label>
-    <label class="mixer-row" for="vol-brown"><span>Brown noise</span><input type="range" id="vol-brown" data-sound="brown" min="0" max="100"><output id="out-brown"></output></label>
-    <label class="mixer-row" for="vol-fire"><span>Fireplace</span><input type="range" id="vol-fire" data-sound="fire" min="0" max="100"><output id="out-fire"></output></label>
-    <label class="mixer-row" for="vol-vinyl"><span>Vinyl crackle</span><input type="range" id="vol-vinyl" data-sound="vinyl" min="0" max="100"><output id="out-vinyl"></output></label>
-  </div>
-  <div class="popover-actions">
-    <button class="text-button" id="mute-btn"><i data-lucide="volume-2"></i><span id="mute-label">Mute</span></button>
-    <button class="text-button" id="test-chime"><i data-lucide="bell"></i><span>Test chime</span></button>
-  </div>
+<nav class="bottom-dock glass" id="bottom-dock" aria-label="Sanctuary controls">
+  <button class="dock-button" data-dock="themes" aria-label="Open themes" aria-expanded="false"><i data-lucide="palette"></i><span>Themes</span></button>
+  <button class="dock-button" data-dock="ambient" aria-label="Open ambient sounds" aria-expanded="false"><i data-lucide="audio-lines"></i><span>Ambient</span></button>
+  <button class="dock-button" data-dock="media" aria-label="Open YouTube and Spotify" aria-expanded="false"><i data-lucide="clapperboard"></i><span>Media</span></button>
+  <button class="dock-button" data-dock="timer" aria-label="Open timer settings" aria-expanded="false"><i data-lucide="timer"></i><span>Timer</span></button>
+  <button class="dock-button zen-button" id="zen-btn" aria-label="Enter zen mode" title="Zen mode (F)"><i data-lucide="maximize-2"></i><span>Zen</span></button>
+</nav>
+
+<aside class="panel themes-panel glass" id="themes-panel" aria-hidden="true" inert>
+  <div class="panel-header"><div><p class="eyebrow">Atmosphere</p><h2>Make it feel like yours</h2></div><button class="icon-button small" data-close-panel aria-label="Close themes"><i data-lucide="x"></i></button></div>
+  <div class="panel-section"><p class="section-label">Wallpaper</p><div class="theme-grid">
+    <button class="theme-choice active" data-theme="rain"><span><i data-lucide="cloud-rain"></i>Rainy café</span></button>
+    <button class="theme-choice" data-theme="lofi"><span><i data-lucide="moon"></i>Lo-fi night</span></button>
+    <button class="theme-choice" data-theme="matcha"><span><i data-lucide="leaf"></i>Botanical</span></button>
+    <button class="theme-choice" data-theme="sunset"><span><i data-lucide="sunset"></i>Golden hour</span></button>
+    <button class="theme-choice" data-theme="custom"><span><i data-lucide="image"></i>Upload wallpaper</span></button>
+  </div></div>
+  <div class="panel-section"><div class="section-heading"><p class="section-label">Clock font</p></div><div class="segmented typography-switch"><button data-clock="serif">Editorial</button><button class="active" data-clock="sans">Minimal</button><button data-clock="flip">Flip cards</button></div></div>
+  <div class="wallpaper-controls" id="wallpaper-controls" hidden><div class="wallpaper-actions"><span>Custom wallpaper</span><button class="text-button" id="wallpaper-replace"><i data-lucide="image"></i><span>Replace</span></button></div><div class="mixer-list"><label class="mixer-row" for="wall-dim"><span>Dim</span><input type="range" id="wall-dim" min="0" max="90"><output id="out-dim"></output></label><label class="mixer-row" for="wall-blur"><span>Blur</span><input type="range" id="wall-blur" min="0" max="24"><output id="out-blur"></output></label></div></div>
 </aside>
 
-<aside class="floating-popover custom-popover glass" id="custom-modal" hidden role="dialog" aria-labelledby="custom-title">
-  <div class="popover-header">
-    <div><p class="eyebrow">Make it yours</p><h2 id="custom-title">Custom timer</h2></div>
-    <button class="icon-button small" id="custom-close" aria-label="Close custom timer"><i data-lucide="x"></i></button>
-  </div>
-  <div class="custom-grid">
-    <label class="custom-field" for="set-focus">Focus <span>minutes</span><input type="number" id="set-focus" min="1" max="180"></label>
-    <label class="custom-field" for="set-short">Short <span>minutes</span><input type="number" id="set-short" min="1" max="180"></label>
-    <label class="custom-field" for="set-long">Long <span>minutes</span><input type="number" id="set-long" min="1" max="180"></label>
-  </div>
-  <label class="toggle-row" for="set-auto-breaks"><span>Auto-start breaks</span><input type="checkbox" id="set-auto-breaks"></label>
-  <label class="toggle-row" for="set-auto-pomodoros"><span>Auto-start pomodoros</span><input type="checkbox" id="set-auto-pomodoros"></label>
-  <div class="popover-actions">
-    <button class="secondary-small" id="custom-cancel">Cancel</button>
-    <button class="primary-small" id="custom-save">Save timer</button>
-  </div>
-</aside>
+<aside class="panel media-panel glass" id="media-panel" aria-hidden="true" inert>
+  <div class="panel-header"><div><p class="eyebrow">Soundtrack</p><h2>Media & ambience</h2></div><button class="icon-button small" data-close-panel aria-label="Close media"><i data-lucide="x"></i></button></div>
+  <div class="media-tabs" role="tablist" aria-label="Media type"><button class="media-tab-button active" data-media-tab="youtube" role="tab" aria-selected="true"><i data-lucide="clapperboard"></i>YouTube</button><button class="media-tab-button" data-media-tab="spotify" role="tab" aria-selected="false"><i data-lucide="music-2"></i>Spotify</button><button class="media-tab-button" data-media-tab="ambient" role="tab" aria-selected="false"><i data-lucide="audio-lines"></i>Ambient</button></div>
 
-<aside class="floating-popover wallpaper-popover glass" id="wallpaper-panel" hidden aria-label="Custom wallpaper controls">
-  <div class="wallpaper-actions">
-    <span>Custom wallpaper</span>
-    <button class="text-button" id="wallpaper-replace"><i data-lucide="image"></i><span>Replace</span></button>
-  </div>
-  <div class="mixer-list">
-    <label class="mixer-row" for="wall-dim"><span>Dim</span><input type="range" id="wall-dim" min="0" max="90"><output id="out-dim"></output></label>
-    <label class="mixer-row" for="wall-blur"><span>Blur</span><input type="range" id="wall-blur" min="0" max="24"><output id="out-blur"></output></label>
-  </div>
-</aside>
-
-<div class="corner-dock radio-dock">
-  <section class="radio-widget glass" id="radio-widget" aria-label="Lo-fi music radio">
-    <button class="radio-toggle" id="radio-toggle" aria-pressed="false" aria-label="Toggle lo-fi radio">
-      <span class="vinyl" id="vinyl" aria-hidden="true"></span>
-      <span class="radio-copy"><strong>Lo-fi radio</strong><small id="radio-status">Synth pad · off</small></span>
-      <span class="radio-state-icon">
-        <span class="radio-play-symbol"><i data-lucide="play"></i></span>
-        <span class="radio-pause-symbol"><i data-lucide="pause"></i></span>
-      </span>
-    </button>
-    <div class="radio-volume">
-      <input type="range" id="radio-volume" min="0" max="100" aria-label="Radio volume">
-      <output id="out-radio"></output>
+  <section class="media-tab" data-media-content="youtube">
+    <p class="section-label">Study streams</p>
+    <div class="preset-grid">
+      <button class="preset-button" data-youtube-id="jfKfPfyJRdk"><i data-lucide="play"></i><span><strong>Lofi Girl</strong><small>Radio · study beats</small></span></button>
+      <button class="preset-button" data-youtube-id="3QeRrLmEAUA"><i data-lucide="play"></i><span><strong>Tokyo Rain</strong><small>Jazz-hop · night study</small></span></button>
+      <button class="preset-button" data-youtube-id="bHFKkCcUjW0"><i data-lucide="play"></i><span><strong>Ghibli Piano</strong><small>Relax · focus</small></span></button>
     </div>
+    <label class="url-field" for="youtube-url"><span>Video or live stream URL</span><div class="input-action"><input id="youtube-url" type="url" placeholder="https://youtube.com/watch?v=..." autocomplete="off"><button class="primary-small" id="youtube-load">Load</button></div></label>
+    <p class="field-error" id="youtube-error" hidden>That link does not contain a valid YouTube video ID.</p>
+    <div class="setting-row"><span>Player mode</span><div class="segmented"><button class="active" data-youtube-mode="mini">Mini player</button><button data-youtube-mode="background">Background</button></div></div>
+    <div class="setting-row"><span>Audio</span><button class="text-button" id="youtube-mute"><span class="volume-on"><i data-lucide="volume-2"></i></span><span class="volume-off"><i data-lucide="volume-x"></i></span><span id="youtube-mute-label">Muted</span></button></div>
   </section>
-</div>
 
-<div class="corner-dock spotify-dock">
-  <aside class="spotify-popover glass" id="spotify-popover" hidden aria-label="Spotify playlist embed">
-    <div class="popover-header">
-      <div><p class="eyebrow">Soundtrack</p><h2>Spotify playlist</h2></div>
-      <button class="icon-button small" id="spotify-close" aria-label="Close Spotify embed"><i data-lucide="x"></i></button>
-    </div>
-    <label for="spotify-url">Paste a playlist link</label>
-    <input id="spotify-url" type="url" placeholder="https://open.spotify.com/playlist/..." autocomplete="off">
+  <section class="media-tab" data-media-content="spotify" hidden>
+    <p class="section-label">Spotify playlist</p>
+    <label class="url-field" for="spotify-url"><span>Paste a playlist link</span><input class="spotify-input" id="spotify-url" type="url" placeholder="https://open.spotify.com/playlist/..." autocomplete="off"></label>
     <p class="field-error" id="spotify-error" hidden>Use a valid open.spotify.com playlist link.</p>
-    <div class="popover-actions">
-      <button class="secondary-small" id="spotify-remove">Remove</button>
-      <button class="primary-small" id="spotify-save">Embed</button>
-    </div>
-  </aside>
-
-  <section class="spotify-embed glass" id="spotify-embed" hidden aria-label="Spotify mini player">
-    <div class="embed-header"><span>Spotify playlist</span><button class="icon-button" id="spotify-remove-embed" aria-label="Remove Spotify embed"><i data-lucide="x"></i></button></div>
-    <iframe id="spotify-frame" title="Spotify playlist" width="100%" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div class="popover-actions"><button class="secondary-small" id="spotify-remove">Remove</button><button class="primary-small" id="spotify-save">Embed playlist</button></div>
+    <div class="spotify-embed" id="spotify-embed" hidden><iframe id="spotify-frame" title="Spotify playlist" width="100%" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
   </section>
 
-  <button class="corner-button glass" id="spotify-open" aria-expanded="false"><i data-lucide="link"></i><span>Spotify</span></button>
-</div>
+  <section class="media-tab" data-media-content="ambient" hidden>
+    <div class="ambient-radio"><span class="vinyl" id="vinyl" aria-hidden="true"></span><div class="radio-copy"><strong>Lo-fi radio</strong><small id="radio-status">Synth pad · off</small><div class="radio-volume"><input type="range" id="radio-volume" min="0" max="100" aria-label="Radio volume"><output id="out-radio"></output></div></div><button class="icon-button small" id="radio-toggle" aria-label="Toggle lo-fi radio" aria-pressed="false"><span class="radio-play-symbol"><i data-lucide="play"></i></span><span class="radio-pause-symbol"><i data-lucide="pause"></i></span></button></div>
+    <div class="mixer-list">
+      <label class="mixer-row" for="vol-rain"><span>Soft rain</span><input type="range" id="vol-rain" data-sound="rain" min="0" max="100"><output id="out-rain"></output></label>
+      <label class="mixer-row" for="vol-brown"><span>Brown noise</span><input type="range" id="vol-brown" data-sound="brown" min="0" max="100"><output id="out-brown"></output></label>
+      <label class="mixer-row" for="vol-fire"><span>Fireplace</span><input type="range" id="vol-fire" data-sound="fire" min="0" max="100"><output id="out-fire"></output></label>
+      <label class="mixer-row" for="vol-vinyl"><span>Vinyl crackle</span><input type="range" id="vol-vinyl" data-sound="vinyl" min="0" max="100"><output id="out-vinyl"></output></label>
+    </div>
+    <div class="popover-actions"><button class="text-button" id="mute-btn"><i data-lucide="volume-2"></i><span id="mute-label">Mute</span></button><button class="text-button" id="test-chime"><i data-lucide="bell"></i><span>Test chime</span></button></div>
+  </section>
+</aside>
 
-<button class="zen-exit glass" id="zen-exit" hidden><i data-lucide="minimize-2"></i><span>Exit zen</span></button>
+<aside class="panel timer-panel glass" id="timer-panel" aria-hidden="true" inert>
+  <div class="panel-header"><div><p class="eyebrow">Make it yours</p><h2>Timer settings</h2></div><button class="icon-button small" data-close-panel aria-label="Close timer settings"><i data-lucide="x"></i></button></div>
+  <div class="custom-grid"><label class="custom-field" for="set-focus">Focus <span>minutes</span><input type="number" id="set-focus" min="1" max="180"></label><label class="custom-field" for="set-short">Short <span>minutes</span><input type="number" id="set-short" min="1" max="180"></label><label class="custom-field" for="set-long">Long <span>minutes</span><input type="number" id="set-long" min="1" max="180"></label></div>
+  <label class="toggle-row" for="set-auto-breaks"><span>Auto-start breaks</span><input type="checkbox" id="set-auto-breaks"></label><label class="toggle-row" for="set-auto-pomodoros"><span>Auto-start pomodoros</span><input type="checkbox" id="set-auto-pomodoros"></label>
+  <div class="popover-actions"><button class="secondary-small" data-close-panel>Cancel</button><button class="primary-small" id="custom-save">Save timer</button></div>
+</aside>
+
+<section class="youtube-mini-player glass" id="youtube-mini-player" aria-hidden="true">
+  <div class="mini-player-header" id="youtube-mini-drag"><span class="drag-handle"><i data-lucide="grip-vertical"></i></span><strong id="youtube-mini-title">Study stream</strong><button class="icon-button" id="youtube-mini-mute" aria-label="Toggle YouTube audio"><span class="volume-on"><i data-lucide="volume-2"></i></span><span class="volume-off"><i data-lucide="volume-x"></i></span></button><button class="icon-button" id="youtube-mini-background" aria-label="Use as background"><i data-lucide="monitor-up"></i></button><button class="icon-button" id="youtube-mini-close" aria-label="Close YouTube player"><i data-lucide="x"></i></button></div>
+  <iframe id="youtube-mini-frame" title="YouTube mini player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</section>
+
+<div class="background-controls glass" id="background-controls" aria-hidden="true"><button class="icon-button small" id="background-mute" aria-label="Toggle background audio"><span class="volume-on"><i data-lucide="volume-2"></i></span><span class="volume-off"><i data-lucide="volume-x"></i></span></button><button class="icon-button small" id="background-exit" aria-label="Exit background video"><i data-lucide="x"></i></button></div>
+<button class="zen-exit glass" id="zen-exit" aria-hidden="true"><i data-lucide="minimize-2"></i><span>Exit zen</span></button>
 <div class="sparkle-layer" id="sparkle-layer" aria-hidden="true"></div>
 <input type="file" id="wallpaper-input" accept="image/*" hidden>
 
@@ -682,7 +498,6 @@ body.zen .focus-card::before { display: none; }
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
-
 const store = {
   get(key, fallback) {
     try {
@@ -694,13 +509,9 @@ const store = {
     try { localStorage.setItem('pomodoro.' + key, JSON.stringify(value)); } catch (e) {}
   }
 };
-
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
 function refreshIcons() {
-  if (window.lucide && typeof window.lucide.createIcons === 'function') {
-    window.lucide.createIcons();
-  }
+  if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
 }
 
 const Sound = {
@@ -971,37 +782,66 @@ const Sound = {
   }
 };
 
+
 const modeLabels = { focus: 'Focus', short: 'Short break', long: 'Long break' };
-const settings = Object.assign(
-  { focus: 25, short: 5, long: 15, autoBreaks: false, autoPomodoros: false },
-  store.get('settings', {})
-);
+const settings = Object.assign({ focus: 25, short: 5, long: 15, autoBreaks: false, autoPomodoros: false }, store.get('settings', {}));
 
 const todayString = () => {
   const date = new Date();
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
 };
-
 let daily = store.get('daily', null);
 if (!daily || daily.date !== todayString()) {
   daily = { date: todayString(), minutes: 0, cycles: 0 };
   store.set('daily', daily);
 }
 
-const timer = {
-  mode: 'focus',
-  total: settings.focus * 60,
-  remaining: settings.focus * 60,
-  running: false,
-  endAt: 0
-};
-
+const timer = { mode: 'focus', total: settings.focus * 60, remaining: settings.focus * 60, running: false, endAt: 0 };
 const ringCircumference = 2 * Math.PI * 148;
 const ringFg = $('#ring-fg');
 ringFg.style.strokeDasharray = ringCircumference;
-
+const flipCards = $$('.flip-card');
 const formatTime = (seconds) => String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 const durationOf = (mode) => settings[mode] * 60;
+
+function renderFlipClock(value) {
+  const digits = value.replace(':', '').split('');
+  flipCards.forEach((card, index) => {
+    const next = digits[index] || '0';
+    if (card.textContent !== next) {
+      card.textContent = next;
+      card.classList.remove('changing');
+      void card.offsetWidth;
+      card.classList.add('changing');
+    }
+  });
+}
+
+function renderGreeting() {
+  const hour = new Date().getHours();
+  let greeting = 'Late night deep work';
+  let note = 'A quiet place to begin.';
+  if (timer.running && timer.mode === 'focus') {
+    greeting = 'In the flow';
+    note = 'Stay with the next small step.';
+  } else if (timer.running) {
+    greeting = 'Recharge gently';
+    note = 'Let the next session come to you.';
+  } else if (hour >= 5 && hour < 12) {
+    greeting = 'Morning focus';
+    note = 'Make the first minute count.';
+  } else if (hour >= 12 && hour < 17) {
+    greeting = 'Afternoon flow';
+    note = 'Keep the edges soft and the focus sharp.';
+  } else if (hour >= 17 && hour < 22) {
+    greeting = 'Evening unwind';
+    note = 'A little calm goes a long way.';
+  }
+  $('#greeting').textContent = greeting;
+  $('#greeting-note').textContent = note;
+  $('#timer-status').textContent = timer.running ? (timer.mode === 'focus' ? 'In flow' : 'Resting') : 'Ready';
+  $('#timer-status').classList.toggle('live', timer.running);
+}
 
 function renderDots() {
   const filled = daily.cycles === 0 ? 0 : ((daily.cycles - 1) % 4) + 1;
@@ -1010,18 +850,21 @@ function renderDots() {
 }
 
 function renderTimer() {
-  $('#timer-digits').textContent = formatTime(timer.remaining);
+  const formatted = formatTime(timer.remaining);
+  $('#timer-digits').textContent = formatted;
   $('#timer-label').textContent = modeLabels[timer.mode];
   $('#start-label').textContent = timer.running ? 'Pause' : 'Start';
   $('#btn-start').setAttribute('aria-label', timer.running ? 'Pause timer' : 'Start timer');
   document.body.classList.toggle('timer-running', timer.running);
   ringFg.style.strokeDashoffset = ringCircumference * (1 - timer.remaining / timer.total);
-  document.title = formatTime(timer.remaining) + ' — ' + modeLabels[timer.mode];
+  document.title = formatted + ' — ' + modeLabels[timer.mode];
   $$('#mode-tabs .mode-pill').forEach((button) => {
     const active = button.dataset.mode === timer.mode;
     button.classList.toggle('active', active);
     button.setAttribute('aria-selected', String(active));
   });
+  renderFlipClock(formatted);
+  renderGreeting();
   renderDots();
 }
 
@@ -1053,9 +896,7 @@ function resetTimer() {
   renderTimer();
 }
 
-function skipTimer() {
-  setMode(timer.mode === 'focus' ? 'short' : 'focus', false);
-}
+function skipTimer() { setMode(timer.mode === 'focus' ? 'short' : 'focus', false); }
 
 function completeTimer() {
   Sound.chime();
@@ -1080,77 +921,81 @@ setInterval(() => {
   if (timer.remaining <= 0) completeTimer();
   renderTimer();
 }, 200);
+setInterval(renderGreeting, 60000);
 
 $('#btn-start').addEventListener('click', startPause);
 $('#btn-reset').addEventListener('click', resetTimer);
 $('#btn-skip').addEventListener('click', skipTimer);
-$$('#mode-tabs .mode-pill').forEach((button) => {
-  button.addEventListener('click', () => setMode(button.dataset.mode, false));
-});
+$$('#mode-tabs .mode-pill').forEach((button) => button.addEventListener('click', () => setMode(button.dataset.mode, false)));
 
-const mixer = $('#mixer');
-const customModal = $('#custom-modal');
-const wallpaperPanel = $('#wallpaper-panel');
-const spotifyPopover = $('#spotify-popover');
+const panels = { themes: $('#themes-panel'), media: $('#media-panel'), timer: $('#timer-panel') };
+let activePanel = null;
+let currentMediaTab = 'youtube';
 
-function setExpanded(selector, expanded) {
-  $(selector).setAttribute('aria-expanded', String(expanded));
+function updateDock() {
+  $$('.dock-button[data-dock]').forEach((button) => {
+    const dock = button.dataset.dock;
+    let active = activePanel === dock;
+    if (activePanel === 'media' && dock === 'ambient') active = currentMediaTab === 'ambient';
+    if (activePanel === 'media' && dock === 'media') active = currentMediaTab !== 'ambient';
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-expanded', String(active));
+  });
 }
 
-function closeMixer() {
-  mixer.hidden = true;
-  $('#mixer-toggle').classList.remove('active');
-  setExpanded('#mixer-toggle', false);
-}
-
-function closeCustom() {
-  customModal.hidden = true;
-  $('#custom-open').classList.remove('active');
-  setExpanded('#custom-open', false);
-}
-
-function closeWallpaper() { wallpaperPanel.hidden = true; }
-
-function closeSpotifyPopover() {
-  spotifyPopover.hidden = true;
-  setExpanded('#spotify-open', false);
-}
-
-function closePopovers(except) {
-  if (except !== 'mixer') closeMixer();
-  if (except !== 'custom') closeCustom();
-  if (except !== 'wallpaper') closeWallpaper();
-  if (except !== 'spotify') closeSpotifyPopover();
-}
-
-$('#mixer-toggle').addEventListener('click', () => {
-  const opening = mixer.hidden;
-  closePopovers('mixer');
-  mixer.hidden = !opening;
-  $('#mixer-toggle').classList.toggle('active', opening);
-  setExpanded('#mixer-toggle', opening);
-  if (opening) renderMixer();
-});
-
-$('#mixer-close').addEventListener('click', closeMixer);
-
-$('#custom-open').addEventListener('click', () => {
-  const opening = customModal.hidden;
-  closePopovers('custom');
-  if (opening) {
-    $('#set-focus').value = settings.focus;
-    $('#set-short').value = settings.short;
-    $('#set-long').value = settings.long;
-    $('#set-auto-breaks').checked = settings.autoBreaks;
-    $('#set-auto-pomodoros').checked = settings.autoPomodoros;
+function switchMediaTab(tab) {
+  currentMediaTab = tab;
+  $$('.media-tab-button').forEach((button) => {
+    const active = button.dataset.mediaTab === tab;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  $$('.media-tab').forEach((section) => { section.hidden = section.dataset.mediaContent !== tab; });
+  if (tab === 'ambient') {
+    renderMixer();
+    renderRadio();
   }
-  customModal.hidden = !opening;
-  $('#custom-open').classList.toggle('active', opening);
-  setExpanded('#custom-open', opening);
-});
+  updateDock();
+}
 
-$('#custom-close').addEventListener('click', closeCustom);
-$('#custom-cancel').addEventListener('click', closeCustom);
+function setPanel(name, tab) {
+  activePanel = name;
+  Object.entries(panels).forEach(([key, panel]) => {
+    const open = key === name;
+    panel.classList.toggle('is-open', open);
+    panel.setAttribute('aria-hidden', String(!open));
+    panel.inert = !open;
+  });
+  if (name === 'media') switchMediaTab(tab || 'youtube');
+  updateDock();
+}
+
+function closePanels() { setPanel(null); }
+
+$$('.dock-button[data-dock]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const dock = button.dataset.dock;
+    if (dock === 'ambient') {
+      if (activePanel === 'media' && currentMediaTab === 'ambient') closePanels();
+      else setPanel('media', 'ambient');
+    } else if (dock === 'media') {
+      if (activePanel === 'media' && currentMediaTab !== 'ambient') closePanels();
+      else setPanel('media', 'youtube');
+    } else if (dock === 'timer') {
+      if (activePanel === 'timer') closePanels();
+      else openTimerSettings();
+    } else if (activePanel === dock) closePanels();
+    else setPanel(dock);
+  });
+});
+$$('.media-tab-button').forEach((button) => button.addEventListener('click', () => switchMediaTab(button.dataset.mediaTab)));
+$$('[data-close-panel]').forEach((button) => button.addEventListener('click', closePanels));
+
+document.addEventListener('pointerdown', (event) => {
+  if (!event.target.closest) return;
+  if (event.target.closest('.panel, .bottom-dock, .youtube-mini-player, .background-controls, .zen-exit')) return;
+  closePanels();
+});
 
 $('#custom-save').addEventListener('click', () => {
   settings.focus = clamp(parseInt($('#set-focus').value, 10) || 25, 1, 180);
@@ -1159,7 +1004,7 @@ $('#custom-save').addEventListener('click', () => {
   settings.autoBreaks = $('#set-auto-breaks').checked;
   settings.autoPomodoros = $('#set-auto-pomodoros').checked;
   store.set('settings', settings);
-  closeCustom();
+  closePanels();
   if (!timer.running) {
     timer.total = durationOf(timer.mode);
     timer.remaining = timer.total;
@@ -1167,36 +1012,14 @@ $('#custom-save').addEventListener('click', () => {
   renderTimer();
 });
 
-function renderMixer() {
-  $$('#mixer input[type="range"]').forEach((slider) => {
-    const name = slider.dataset.sound;
-    slider.value = Sound.vol[name];
-    $('#out-' + name).textContent = Sound.vol[name] + '%';
-  });
-  $('#mute-label').textContent = Sound.muted ? 'Unmute' : 'Mute';
-  $('#mute-btn').classList.toggle('active', Sound.muted);
+function openTimerSettings() {
+  $('#set-focus').value = settings.focus;
+  $('#set-short').value = settings.short;
+  $('#set-long').value = settings.long;
+  $('#set-auto-breaks').checked = settings.autoBreaks;
+  $('#set-auto-pomodoros').checked = settings.autoPomodoros;
+  setPanel('timer');
 }
-
-$$('#mixer input[type="range"]').forEach((slider) => {
-  slider.addEventListener('input', () => {
-    Sound.ensure();
-    const value = parseInt(slider.value, 10);
-    Sound.setVolume(slider.dataset.sound, value);
-    $('#out-' + slider.dataset.sound).textContent = value + '%';
-  });
-});
-
-$('#mute-btn').addEventListener('click', () => {
-  Sound.ensure();
-  Sound.setMuted(!Sound.muted);
-  renderMixer();
-});
-
-$('#test-chime').addEventListener('click', () => {
-  Sound.ensure();
-  Sound.chime();
-});
-
 const wallpaperInput = $('#wallpaper-input');
 const customImage = $('#custom-wallpaper');
 const customDim = $('#custom-dim');
@@ -1217,15 +1040,12 @@ $('#wall-dim').addEventListener('input', (event) => {
   store.set('wallpaperPrefs', wallPrefs);
   applyWallPrefs();
 });
-
 $('#wall-blur').addEventListener('input', (event) => {
   wallPrefs.blur = parseInt(event.target.value, 10);
   store.set('wallpaperPrefs', wallPrefs);
   applyWallPrefs();
 });
-
 $('#wallpaper-replace').addEventListener('click', () => wallpaperInput.click());
-
 wallpaperInput.addEventListener('change', () => {
   const file = wallpaperInput.files && wallpaperInput.files[0];
   if (!file) return;
@@ -1235,8 +1055,7 @@ wallpaperInput.addEventListener('change', () => {
   setTheme('custom');
 });
 
-const themeButtons = $$('.theme-button');
-
+const themeButtons = $$('.theme-choice');
 function setTheme(theme, persist) {
   if (theme === 'custom' && !customUrl) {
     wallpaperInput.click();
@@ -1245,60 +1064,78 @@ function setTheme(theme, persist) {
   document.body.dataset.theme = theme;
   $$('.bg-layer').forEach((layer) => layer.classList.toggle('active', layer.dataset.bg === theme));
   themeButtons.forEach((button) => button.classList.toggle('active', button.dataset.theme === theme));
-  wallpaperPanel.hidden = theme !== 'custom';
+  $('#wallpaper-controls').hidden = theme !== 'custom';
   if (persist !== false) store.set('theme', theme);
 }
-
 themeButtons.forEach((button) => button.addEventListener('click', () => setTheme(button.dataset.theme)));
 
-const quotes = [
-  { text: 'The secret of getting ahead is getting started.', author: 'Mark Twain' },
-  { text: 'It always seems impossible until it is done.', author: 'Nelson Mandela' },
-  { text: 'Success is the sum of small efforts, repeated day in and day out.', author: 'Robert Collier' },
-  { text: 'Deep work is the ability to focus without distraction.', author: 'Cal Newport' },
-  { text: 'The future depends on what you do today.', author: 'Mahatma Gandhi' },
-  { text: 'Lost time is never found again.', author: 'Benjamin Franklin' },
-  { text: 'Simplicity is the ultimate sophistication.', author: 'Leonardo da Vinci' },
-  { text: 'What we think, we become.', author: 'Buddha' },
-  { text: 'Action is the foundational key to all success.', author: 'Pablo Picasso' },
-  { text: 'Focus on being productive instead of busy.', author: 'Tim Ferriss' }
-];
-let quoteIndex = 0;
-
-function renderQuote() {
-  const quote = quotes[quoteIndex % quotes.length];
-  $('#quote-text').textContent = '“' + quote.text + '” — ' + quote.author;
-  const bar = $('#quote-bar');
-  bar.classList.remove('fading');
-  void bar.offsetWidth;
-  bar.classList.add('fading');
+function setClock(clock, persist) {
+  const allowed = ['serif', 'sans', 'flip'];
+  const next = allowed.includes(clock) ? clock : 'sans';
+  document.body.dataset.clock = next;
+  $$('button[data-clock]').forEach((button) => button.classList.toggle('active', button.dataset.clock === next));
+  if (persist !== false) store.set('clock', next);
+  renderFlipClock(formatTime(timer.remaining));
 }
+$$('button[data-clock]').forEach((button) => button.addEventListener('click', () => setClock(button.dataset.clock)));
 
-$('#quote-bar').addEventListener('click', () => {
-  quoteIndex += 1;
-  renderQuote();
+function renderMixer() {
+  $$('#media-panel input[data-sound]').forEach((slider) => {
+    const name = slider.dataset.sound;
+    slider.value = Sound.vol[name];
+    $('#out-' + name).textContent = Sound.vol[name] + '%';
+  });
+  $('#mute-label').textContent = Sound.muted ? 'Unmute' : 'Mute';
+  $('#mute-btn').classList.toggle('active', Sound.muted);
+}
+$$('#media-panel input[data-sound]').forEach((slider) => {
+  slider.addEventListener('input', () => {
+    Sound.ensure();
+    const value = parseInt(slider.value, 10);
+    Sound.setVolume(slider.dataset.sound, value);
+    $('#out-' + slider.dataset.sound).textContent = value + '%';
+  });
 });
-setInterval(() => {
-  quoteIndex += 1;
-  renderQuote();
-}, 20000);
+$('#mute-btn').addEventListener('click', () => {
+  Sound.ensure();
+  Sound.setMuted(!Sound.muted);
+  renderMixer();
+});
+$('#test-chime').addEventListener('click', () => {
+  Sound.ensure();
+  Sound.chime();
+});
+
+function renderRadio() {
+  $('#radio-toggle').setAttribute('aria-pressed', String(Sound.radioOn));
+  $('#radio-status').textContent = Sound.radioOn ? 'Synth pad · playing' : 'Synth pad · off';
+  $('#vinyl').classList.toggle('spinning', Sound.radioOn);
+  document.body.classList.toggle('radio-active', Sound.radioOn);
+  $('#radio-volume').value = Sound.radioVolume;
+  $('#out-radio').textContent = Sound.radioVolume + '%';
+}
+$('#radio-toggle').addEventListener('click', () => {
+  if (Sound.radioOn) Sound.stopRadio();
+  else if (!Sound.startRadio()) {
+    $('#radio-status').textContent = 'Audio unavailable';
+    return;
+  }
+  renderRadio();
+});
+$('#radio-volume').addEventListener('input', (event) => {
+  Sound.setRadioVolume(parseInt(event.target.value, 10));
+  $('#out-radio').textContent = Sound.radioVolume + '%';
+});
 
 let currentFocus = Object.assign({ text: '', done: false }, store.get('currentFocus', {}) || {});
 const focusForm = $('#focus-task-form');
 const focusInput = $('#focus-input');
 const taskCheck = $('#task-check');
-
 function renderFocusTask() {
   focusInput.value = currentFocus.text || '';
   focusForm.classList.toggle('done', Boolean(currentFocus.done));
   taskCheck.setAttribute('aria-pressed', String(Boolean(currentFocus.done)));
 }
-
-function saveFocus() {
-  currentFocus.text = focusInput.value;
-  store.set('currentFocus', currentFocus);
-}
-
 function sparkleBurst(element) {
   if (!element.getBoundingClientRect) return;
   const rect = element.getBoundingClientRect();
@@ -1314,7 +1151,6 @@ function sparkleBurst(element) {
     setTimeout(() => particle.remove(), 800);
   }
 }
-
 function toggleFocusTask() {
   const text = focusInput.value.trim();
   if (!text) {
@@ -1328,50 +1164,22 @@ function toggleFocusTask() {
   renderFocusTask();
   if (currentFocus.done) sparkleBurst(focusForm);
 }
-
 focusInput.addEventListener('input', () => {
   currentFocus.text = focusInput.value;
   currentFocus.done = false;
-  saveFocus();
+  store.set('currentFocus', currentFocus);
   focusForm.classList.remove('done');
   taskCheck.setAttribute('aria-pressed', 'false');
 });
-
 taskCheck.addEventListener('click', toggleFocusTask);
 focusForm.addEventListener('submit', (event) => {
   event.preventDefault();
   toggleFocusTask();
 });
 
-function renderRadio() {
-  const widget = $('#radio-widget');
-  widget.classList.toggle('active', Sound.radioOn);
-  document.body.classList.toggle('radio-active', Sound.radioOn);
-  $('#radio-toggle').setAttribute('aria-pressed', String(Sound.radioOn));
-  $('#radio-status').textContent = Sound.radioOn ? 'Synth pad · playing' : 'Synth pad · off';
-  $('#vinyl').classList.toggle('spinning', Sound.radioOn);
-  $('#radio-volume').value = Sound.radioVolume;
-  $('#out-radio').textContent = Sound.radioVolume + '%';
-}
-
-$('#radio-toggle').addEventListener('click', () => {
-  if (Sound.radioOn) {
-    Sound.stopRadio();
-  } else if (!Sound.startRadio()) {
-    $('#radio-status').textContent = 'Audio unavailable';
-    return;
-  }
-  renderRadio();
-});
-
-$('#radio-volume').addEventListener('input', (event) => {
-  Sound.setRadioVolume(parseInt(event.target.value, 10));
-  $('#out-radio').textContent = Sound.radioVolume + '%';
-});
-
 function normalizeSpotifyUrl(value) {
   try {
-    const url = new URL(value.trim());
+    const url = new URL(String(value || '').trim());
     if (url.protocol !== 'https:' || url.hostname !== 'open.spotify.com') return null;
     const parts = url.pathname.split('/').filter(Boolean);
     if (parts[0] === 'embed') parts.shift();
@@ -1379,38 +1187,16 @@ function normalizeSpotifyUrl(value) {
     if (parts[0] === 'embed') parts.shift();
     if (parts[0] !== 'playlist' || !parts[1]) return null;
     return 'https://open.spotify.com/embed/playlist/' + encodeURIComponent(parts[1]) + '?utm_source=generator&theme=0';
-  } catch (e) {
-    return null;
-  }
+  } catch (e) { return null; }
 }
-
-let spotifyEmbedUrl = normalizeSpotifyUrl(store.get('spotifyEmbed', '') || '') || '';
-
+let spotifyEmbedUrl = normalizeSpotifyUrl(store.get('spotifyEmbed', '')) || '';
 function renderSpotify() {
   const hasEmbed = Boolean(spotifyEmbedUrl);
   $('#spotify-embed').hidden = !hasEmbed;
-  $('#spotify-open').hidden = hasEmbed;
   const frame = $('#spotify-frame');
-  if (hasEmbed) {
-    frame.src = spotifyEmbedUrl;
-  } else {
-    frame.removeAttribute('src');
-  }
+  if (hasEmbed) frame.src = spotifyEmbedUrl;
+  else frame.removeAttribute('src');
 }
-
-$('#spotify-open').addEventListener('click', () => {
-  const opening = spotifyPopover.hidden;
-  closePopovers('spotify');
-  spotifyPopover.hidden = !opening;
-  setExpanded('#spotify-open', opening);
-  if (opening) {
-    $('#spotify-url').value = spotifyEmbedUrl;
-    $('#spotify-error').hidden = true;
-  }
-});
-
-$('#spotify-close').addEventListener('click', closeSpotifyPopover);
-
 $('#spotify-save').addEventListener('click', () => {
   const normalized = normalizeSpotifyUrl($('#spotify-url').value);
   if (!normalized) {
@@ -1421,24 +1207,176 @@ $('#spotify-save').addEventListener('click', () => {
   store.set('spotifyEmbed', spotifyEmbedUrl);
   $('#spotify-error').hidden = true;
   renderSpotify();
-  closeSpotifyPopover();
 });
-
 function removeSpotify() {
   spotifyEmbedUrl = '';
   store.set('spotifyEmbed', '');
   renderSpotify();
-  closeSpotifyPopover();
+}
+$('#spotify-remove').addEventListener('click', removeSpotify);
+
+function extractYouTubeId(value) {
+  const raw = String(value || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(raw)) return raw;
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.replace(/^www\./, '');
+    let id = '';
+    if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0] || '';
+    if (host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com')) {
+      if (url.pathname === '/watch') id = url.searchParams.get('v') || '';
+      else {
+        const parts = url.pathname.split('/').filter(Boolean);
+        if (['embed', 'shorts', 'live', 'v'].includes(parts[0])) id = parts[1] || '';
+      }
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+  } catch (e) { return null; }
 }
 
-$('#spotify-remove').addEventListener('click', removeSpotify);
-$('#spotify-remove-embed').addEventListener('click', removeSpotify);
+const youtubeState = {
+  id: store.get('youtubeId', '') || '',
+  mode: store.get('youtubeMode', 'mini') === 'background' ? 'background' : 'mini',
+  muted: store.get('youtubeMuted', true) !== false,
+  active: false,
+  autoplay: false,
+  title: 'YouTube study stream'
+};
+const youtubeMini = $('#youtube-mini-player');
+const youtubeBackground = $('#youtube-background');
+const youtubeMiniFrame = $('#youtube-mini-frame');
+const youtubeBackgroundFrame = $('#youtube-background-frame');
+
+function youtubeEmbedUrl(id, background) {
+  const params = new URLSearchParams();
+  params.set('rel', '0');
+  params.set('modestbranding', '1');
+  params.set('playsinline', '1');
+  params.set('mute', youtubeState.muted ? '1' : '0');
+  if (background) {
+    params.set('autoplay', '1');
+    params.set('controls', '0');
+    params.set('loop', '1');
+    params.set('playlist', id);
+  } else {
+    params.set('autoplay', youtubeState.autoplay ? '1' : '0');
+    params.set('controls', '1');
+  }
+  return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?' + params.toString();
+}
+
+function setFrameSource(frame, url) {
+  if (!url) {
+    frame.removeAttribute('src');
+    delete frame.dataset.src;
+  } else if (frame.dataset.src !== url) {
+    frame.src = url;
+    frame.dataset.src = url;
+  }
+}
+
+function renderYouTube() {
+  const active = youtubeState.active && Boolean(youtubeState.id);
+  const mini = active && youtubeState.mode === 'mini';
+  const background = active && youtubeState.mode === 'background';
+  youtubeMini.classList.toggle('is-visible', mini);
+  youtubeMini.setAttribute('aria-hidden', String(!mini));
+  youtubeBackground.classList.toggle('is-visible', background);
+  youtubeBackground.setAttribute('aria-hidden', String(!background));
+  const controls = $('#background-controls');
+  controls.classList.toggle('is-visible', background);
+  controls.setAttribute('aria-hidden', String(!background));
+  setFrameSource(youtubeMiniFrame, mini ? youtubeEmbedUrl(youtubeState.id, false) : '');
+  setFrameSource(youtubeBackgroundFrame, background ? youtubeEmbedUrl(youtubeState.id, true) : '');
+  $$('[data-youtube-mode]').forEach((button) => button.classList.toggle('active', button.dataset.youtubeMode === youtubeState.mode));
+  $('#youtube-mute-label').textContent = youtubeState.muted ? 'Muted' : 'Audio on';
+  $('#youtube-mute').classList.toggle('active', !youtubeState.muted);
+  $('#youtube-mini-title').textContent = youtubeState.title;
+  document.body.classList.toggle('youtube-audio', !youtubeState.muted);
+  ['#youtube-mini-mute', '#background-mute'].forEach((selector) => $(selector).setAttribute('aria-label', youtubeState.muted ? 'Unmute YouTube audio' : 'Mute YouTube audio'));
+}
+
+function loadYouTube(value, title) {
+  const id = extractYouTubeId(value);
+  if (!id) {
+    $('#youtube-error').hidden = false;
+    return;
+  }
+  youtubeState.id = id;
+  youtubeState.title = title || 'YouTube study stream';
+  youtubeState.active = true;
+  youtubeState.autoplay = true;
+  store.set('youtubeId', id);
+  store.set('youtubeMode', youtubeState.mode);
+  store.set('youtubeMuted', youtubeState.muted);
+  $('#youtube-url').value = value;
+  $('#youtube-error').hidden = true;
+  renderYouTube();
+  closePanels();
+}
+
+$$('.preset-button').forEach((button) => button.addEventListener('click', () => {
+  const title = button.querySelector('strong')?.textContent || 'YouTube study stream';
+  loadYouTube(button.dataset.youtubeId, title);
+}));
+$('#youtube-load').addEventListener('click', () => loadYouTube($('#youtube-url').value));
+$('#youtube-url').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    loadYouTube(event.target.value);
+  }
+});
+$$('[data-youtube-mode]').forEach((button) => button.addEventListener('click', () => {
+  youtubeState.mode = button.dataset.youtubeMode === 'background' ? 'background' : 'mini';
+  store.set('youtubeMode', youtubeState.mode);
+  renderYouTube();
+}));
+['#youtube-mute', '#youtube-mini-mute', '#background-mute'].forEach((selector) => {
+  $(selector).addEventListener('click', () => {
+    youtubeState.muted = !youtubeState.muted;
+    store.set('youtubeMuted', youtubeState.muted);
+    renderYouTube();
+  });
+});
+$('#youtube-mini-background').addEventListener('click', () => {
+  youtubeState.mode = 'background';
+  store.set('youtubeMode', youtubeState.mode);
+  renderYouTube();
+});
+function stopYouTube() {
+  youtubeState.active = false;
+  youtubeState.autoplay = false;
+  renderYouTube();
+}
+$('#youtube-mini-close').addEventListener('click', stopYouTube);
+$('#background-exit').addEventListener('click', stopYouTube);
+
+let dragState = null;
+const dragHandle = $('#youtube-mini-drag');
+dragHandle.addEventListener('pointerdown', (event) => {
+  if (event.target.closest && event.target.closest('button, iframe')) return;
+  const rect = youtubeMini.getBoundingClientRect();
+  dragState = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  youtubeMini.style.left = rect.left + 'px';
+  youtubeMini.style.top = rect.top + 'px';
+  event.preventDefault();
+});
+document.addEventListener('pointermove', (event) => {
+  if (!dragState) return;
+  const width = youtubeMini.offsetWidth || 300;
+  const height = youtubeMini.offsetHeight || 220;
+  const maxX = Math.max(8, (window.innerWidth || 1024) - width - 8);
+  const maxY = Math.max(8, (window.innerHeight || 768) - height - 8);
+  youtubeMini.style.left = clamp(event.clientX - dragState.x, 8, maxX) + 'px';
+  youtubeMini.style.top = clamp(event.clientY - dragState.y, 8, maxY) + 'px';
+});
+document.addEventListener('pointerup', () => { dragState = null; });
 
 function toggleZen() {
   const enabled = document.body.classList.toggle('zen');
-  $('#zen-exit').hidden = !enabled;
+  $('#zen-exit').setAttribute('aria-hidden', String(!enabled));
   if (enabled) {
-    closePopovers();
+    closePanels();
     if (document.documentElement.requestFullscreen) {
       const request = document.documentElement.requestFullscreen();
       if (request && request.catch) request.catch(() => {});
@@ -1448,36 +1386,22 @@ function toggleZen() {
     if (exit && exit.catch) exit.catch(() => {});
   }
 }
-
 $('#zen-btn').addEventListener('click', toggleZen);
 $('#zen-exit').addEventListener('click', toggleZen);
 
-document.addEventListener('pointerdown', (event) => {
-  if (!event.target.closest) return;
-  if (!event.target.closest('#mixer, #mixer-toggle')) closeMixer();
-  if (!event.target.closest('#custom-modal, #custom-open')) closeCustom();
-  if (!event.target.closest('#wallpaper-panel, #theme-bar [data-theme="custom"], #wallpaper-replace')) closeWallpaper();
-  if (!event.target.closest('#spotify-popover, #spotify-open')) closeSpotifyPopover();
-});
-
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
-    closePopovers();
+    closePanels();
     return;
   }
   const tag = (event.target.tagName || '').toLowerCase();
-  if (tag === 'input' || tag === 'textarea') return;
-  if (!mixer.hidden || !customModal.hidden || !spotifyPopover.hidden || !wallpaperPanel.hidden) return;
+  if (tag === 'input' || tag === 'textarea' || activePanel) return;
   if (event.code === 'Space') {
     event.preventDefault();
     startPause();
-  } else if (event.key === 'r' || event.key === 'R') {
-    resetTimer();
-  } else if (event.key === 'f' || event.key === 'F') {
-    toggleZen();
-  }
+  } else if (event.key === 'r' || event.key === 'R') resetTimer();
+  else if (event.key === 'f' || event.key === 'F') toggleZen();
 });
-
 document.addEventListener('pointerdown', () => Sound.ensure(), { once: true });
 
 const rainCanvas = $('#rain-canvas');
@@ -1486,7 +1410,6 @@ const moteCanvas = $('#mote-canvas');
 const moteContext = moteCanvas.getContext('2d');
 let drops = [];
 let motes = [];
-
 function sizeCanvases() {
   [rainCanvas, moteCanvas].forEach((canvas) => {
     canvas.width = canvas.offsetWidth;
@@ -1496,28 +1419,10 @@ function sizeCanvases() {
   const height = rainCanvas.height;
   const count = Math.max(70, Math.floor(width / 6));
   drops = [];
-  for (let i = 0; i < count; i++) {
-    drops.push({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      length: 10 + Math.random() * 20,
-      speed: 5 + Math.random() * 8,
-      opacity: 0.08 + Math.random() * 0.22
-    });
-  }
+  for (let i = 0; i < count; i++) drops.push({ x: Math.random() * width, y: Math.random() * height, length: 10 + Math.random() * 20, speed: 5 + Math.random() * 8, opacity: 0.08 + Math.random() * 0.22 });
   motes = [];
-  for (let i = 0; i < 42; i++) {
-    motes.push({
-      x: Math.random() * moteCanvas.width,
-      y: Math.random() * moteCanvas.height,
-      radius: 1 + Math.random() * 1.8,
-      vx: (Math.random() - 0.5) * 0.25,
-      vy: -0.05 - Math.random() * 0.22,
-      phase: Math.random() * Math.PI * 2
-    });
-  }
+  for (let i = 0; i < 42; i++) motes.push({ x: Math.random() * moteCanvas.width, y: Math.random() * moteCanvas.height, radius: 1 + Math.random() * 1.8, vx: (Math.random() - 0.5) * 0.25, vy: -0.05 - Math.random() * 0.22, phase: Math.random() * Math.PI * 2 });
 }
-
 function drawRain() {
   const width = rainCanvas.width;
   const height = rainCanvas.height;
@@ -1526,10 +1431,7 @@ function drawRain() {
   drops.forEach((drop) => {
     drop.y += drop.speed;
     drop.x -= 0.6;
-    if (drop.y > height + 20) {
-      drop.y = -20;
-      drop.x = Math.random() * width;
-    }
+    if (drop.y > height + 20) { drop.y = -20; drop.x = Math.random() * width; }
     if (drop.x < -20) drop.x = width + 20;
     rainContext.strokeStyle = 'rgba(190, 216, 244, ' + drop.opacity + ')';
     rainContext.beginPath();
@@ -1538,7 +1440,6 @@ function drawRain() {
     rainContext.stroke();
   });
 }
-
 function drawMotes() {
   const width = moteCanvas.width;
   const height = moteCanvas.height;
@@ -1547,10 +1448,7 @@ function drawMotes() {
     mote.x += mote.vx;
     mote.y += mote.vy;
     mote.phase += 0.012;
-    if (mote.y < -10) {
-      mote.y = height + 10;
-      mote.x = Math.random() * width;
-    }
+    if (mote.y < -10) { mote.y = height + 10; mote.x = Math.random() * width; }
     if (mote.x < -10) mote.x = width + 10;
     if (mote.x > width + 10) mote.x = -10;
     const alpha = 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(mote.phase));
@@ -1563,30 +1461,31 @@ function drawMotes() {
   });
   moteContext.shadowBlur = 0;
 }
-
 function fxLoop() {
   const theme = document.body.dataset.theme;
   if (theme === 'rain') drawRain();
   if (theme === 'lofi') drawMotes();
   requestAnimationFrame(fxLoop);
 }
-
 window.addEventListener('resize', sizeCanvases);
 
 let savedTheme = store.get('theme', 'rain');
 if (savedTheme === 'custom') savedTheme = 'rain';
 setTheme(savedTheme, false);
+setClock(store.get('clock', 'sans'), false);
 applyWallPrefs();
-renderQuote();
 renderFocusTask();
 renderMixer();
 renderRadio();
 renderSpotify();
+$('#youtube-url').value = youtubeState.id;
+renderYouTube();
 renderDots();
 renderTimer();
 sizeCanvases();
 refreshIcons();
 requestAnimationFrame(fxLoop);
+
 </script>
 </body>
 </html>
